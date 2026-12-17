@@ -600,6 +600,7 @@ Describe "Set-Opcache" {
             throw "File not found in mock system: $path"
         }
     }
+
     BeforeEach {
         Reset-MockState
         $script:MockFileSystem.Files["$script:TEST_DRIVE\php\php.ini"] = @(
@@ -641,6 +642,75 @@ Describe "Set-Opcache" {
         Mock Get-ContentWrapper { throw 'Error reading file' }
 
         $code = Set-Opcache -version '8.1' -phpPath "$script:TEST_DRIVE\php"
+        $code | Should -Be -1
+    }
+}
+
+Describe "Set-TempDirectories" {
+    BeforeAll {
+        Mock Set-ContentWrapper {
+            param ($path, $value, $encoding = $null)
+            $script:MockFileSystem.Files[$path] = $value -join "`n"
+            return 0
+        }
+        Mock Get-ContentWrapper {
+            param ($path)
+            if ($script:MockFileSystem.Files.ContainsKey($path)) {
+                $content = $script:MockFileSystem.Files[$path]
+                return $content -split "`n"
+            }
+            throw "File not found in mock system: $path"
+        }
+    }
+
+    BeforeEach {
+        Mock New-Directory { return 0 }
+        Reset-MockState
+        $script:MockFileSystem.Files["$script:TEST_DRIVE\php\php.ini"] = @(
+            ';sys_temp_dir = "/tmp"'
+            ';upload_tmp_dir ='
+            ';extension_dir = "ext"'
+        ) -join "`n"
+    }
+
+    It "Should configure temp directories successfully" {
+        $code = Set-TempDirectories -version '8.1' -phpPath "$script:TEST_DRIVE\php"
+
+        $code | Should -Be 0
+        $content = $script:MockFileSystem.Files["$script:TEST_DRIVE\php\php.ini"]
+        $content | Should -BeLike "*sys_temp_dir=`"$script:TEST_DRIVE\php\tmp`"*"
+        $content | Should -BeLike "*upload_tmp_dir=`"$script:TEST_DRIVE\php\tmp`"*"
+    }
+
+    It "Should return -1 when directory creation fails" {
+        Mock New-Directory { return -1 }
+
+        $code = Set-TempDirectories -version '8.1' -phpPath "$script:TEST_DRIVE\php"
+
+        $code | Should -Be -1
+        Should -Invoke Show-Error -ParameterFilter { $message -like '*Failed to create temp directory for PHP version 8.1*' }
+    }
+
+    It "Should handle missing php.ini" {
+        $script:MockFileSystem.Files.Remove("$script:TEST_DRIVE\php\php.ini")
+
+        $code = Set-TempDirectories -version '8.1' -phpPath "$script:TEST_DRIVE\php"
+        $code | Should -Be -1
+    }
+
+    It "Should return -1 when setting temp directories fails" {
+        Mock Set-ContentWrapper { return -1 }
+
+        $code = Set-TempDirectories -version '8.1' -phpPath "$script:TEST_DRIVE\php"
+
+        $code | Should -Be -1
+        Should -Invoke Show-Error -ParameterFilter { $message -like '*Failed to set temp directories for PHP version 8.1*' }
+    }
+
+    It "Should return -1 when reading php.ini fails" {
+        Mock Get-ContentWrapper { throw 'Error reading file' }
+
+        $code = Set-TempDirectories -version '8.1' -phpPath "$script:TEST_DRIVE\php"
         $code | Should -Be -1
     }
 }
@@ -730,6 +800,7 @@ Describe "Install-PHP" {
         Mock Remove-ItemWrapper { return 0 }
         Mock Test-FileNotExists { return $false }
         Mock Set-Opcache { return 0 }
+        Mock Set-TempDirectories { return 0 }
 
         $result = Install-PHP -version '8.1'
 
@@ -769,6 +840,7 @@ Describe "Install-PHP" {
         Mock Remove-ItemWrapper { return 0 }
         Mock Test-FileNotExists { return $false }
         Mock Set-Opcache { return 0 }
+        Mock Set-TempDirectories { return 0 }
 
         $result = Install-PHP -version '8'
 

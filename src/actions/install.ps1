@@ -250,6 +250,49 @@ function Set-Opcache {
     }
 }
 
+function Set-TempDirectories {
+    param ($version, $phpPath)
+
+    try {
+        $tmp = "$phpPath\tmp"
+        $code = New-Directory -path $tmp
+        if ($code -ne 0) {
+            Show-Error -message "`nFailed to create temp directory for PHP version $version at '$tmp'"
+            return -1
+        }
+
+        $phpIniPath = "$phpPath\php.ini"
+        if (Test-FileNotExists -path $phpIniPath) {
+            Show-Error -message "`nphp.ini not found at: '$phpIniPath'"
+            return -1
+        }
+
+        $phpIniContent = Get-ContentWrapper -path $phpIniPath
+        $phpIniContent = $phpIniContent | ForEach-Object -Process {
+            if ($_ -match '^\s*;?\s*upload_tmp_dir\s*=') {
+                "upload_tmp_dir=`"$tmp`""
+            } elseif ($_ -match '^\s*;?\s*sys_temp_dir\s*=') {
+                "sys_temp_dir=`"$tmp`""
+            } else {
+                $_
+            }
+        }
+
+        $code = Set-ContentWrapper -path $phpIniPath -value $phpIniContent
+        if ($code -ne 0) {
+            Show-Error -message "`nFailed to set temp directories for PHP version $version"
+            return -1
+        }
+
+        Show-Success -message "`nTemp directories set successfully for PHP version $version"
+        return 0;
+    } catch {
+        $null = Add-LogEntry -data @{ header = "$($MyInvocation.MyCommand.Name) - Failed to set temp directories for PHP at $phpPath"; exception = $_ }
+        Show-Error -message "`nFailed to set temp directories for PHP version $version"
+        return -1
+    }
+}
+
 function Select-Version {
     param ($matchingVersions, $version, $arch = $null, $buildType = $null)
 
@@ -403,6 +446,8 @@ function Install-PHP {
         }
 
         $null = Set-Opcache -version $selectedVersionObject.version -phpPath $phpInstallPath
+
+        $null = Set-TempDirectories -phpPath $phpInstallPath
 
         $null = Update-InstalledPHPVersionsCache
 

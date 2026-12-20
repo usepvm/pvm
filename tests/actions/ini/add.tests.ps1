@@ -464,6 +464,7 @@ Describe "Install-Extension" {
                 }
                 ExtensionConfigHandlers = @{
                     'xdebug'  = { param ($iniPath, $fileName, $extVersion) return $script:ConfigCode }
+                    'apcu'    = { param ($iniPath, $fileName, $extVersion) return $script:ConfigCode }
                     'default' = { param ($iniPath, $fileName, $extVersion) return $script:ConfigCode }
                 }
             }
@@ -706,6 +707,12 @@ Describe "Install-IniExtension" {
     It "Installs xdebug" {
         Mock Install-Extension { return 0 }
         $code = Install-IniExtension -iniPath $script:testIniPath -extNames 'xdebug'
+        $code | Should -Be 0
+    }
+
+    It "Installs apcu" {
+        Mock Install-Extension { return 0 }
+        $code = Install-IniExtension -iniPath $script:testIniPath -extNames 'apcu'
         $code | Should -Be 0
     }
 

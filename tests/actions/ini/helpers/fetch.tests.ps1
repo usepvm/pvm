@@ -70,6 +70,7 @@ Describe "Get-ExtensionHandlers" {
         $handlers.SourceHandlers.ContainsKey('xdebug.org') | Should -Be $true
         $handlers.SourceHandlers.ContainsKey('pecl.php.net') | Should -Be $true
         $handlers.ExtensionConfigHandlers.ContainsKey('xdebug') | Should -Be $true
+        $handlers.ExtensionConfigHandlers.ContainsKey('apcu') | Should -Be $true
     }
 
     Context "When running source actions (download, configure and link) from xdebug source handler" {
@@ -779,6 +780,92 @@ Describe "Get-ExtensionHandlers" {
             $configHandler | Should -Not -BeNullOrEmpty
             $result | Should -Be 0
             Should -Invoke Add-MissingPHPExtensionToIni -Times 1
+        }
+
+        It "Configures apcu in ini file" {
+            $iniContent = @(
+                ';extension=php_sqlsrv.dll',
+                '',
+                '[apcu]',
+                'extension=php_apcu.dll',
+                'apc.enabled=1',
+                'apc.enable_cli=1'
+            )
+            Mock Get-ContentWrapper { return $iniContent }
+            Mock Set-ContentWrapper { return 0 }
+            Mock Add-ContentWrapper { return 0 }
+
+            $configHandlers = (Get-ExtensionHandlers).ExtensionConfigHandlers
+            $configHandler = $configHandlers['apcu']
+
+            $result = & $configHandler -iniPath $script:testIniPath -fileName 'php_apcu.dll' -extVersion '5.1'
+
+            $configHandler | Should -Not -BeNullOrEmpty
+            $result | Should -Be 0
+            Should -Invoke Set-ContentWrapper -Times 1
+            Should -Invoke Add-ContentWrapper -Times 1
+            Should -Invoke Show-Success -ParameterFilter { $message -match "'APCu' added to ini file successfully" }
+        }
+
+        It "Return -1 when adding apcu config to ini fails" {
+            $iniContent = @(
+                ';extension=php_sqlsrv.dll',
+                '',
+                '[apcu]',
+                'extension=php_apcu.dll',
+                'apc.enabled=1',
+                'apc.enable_cli=1'
+            )
+            Mock Get-ContentWrapper { return $iniContent }
+            Mock Set-ContentWrapper { return 0 }
+            Mock Add-ContentWrapper { return -1 }
+
+            $configHandlers = (Get-ExtensionHandlers).ExtensionConfigHandlers
+            $configHandler = $configHandlers['apcu']
+
+            $result = & $configHandler -iniPath $script:testIniPath -fileName 'php_apcu.dll' -extVersion '5.1'
+
+            $configHandler | Should -Not -BeNullOrEmpty
+            $result | Should -Be -1
+            Should -Invoke Set-ContentWrapper -Times 1
+            Should -Invoke Add-ContentWrapper -Times 1
+            Should -Invoke Show-Error -ParameterFilter { $message -match "Failed to add 'APCu' to ini file" }
+        }
+
+        It "Returns -1 when writing to ini file fails" {
+            $iniContent = @(
+                ';extension=php_sqlsrv.dll',
+                '',
+                '[apcu]',
+                'extension=php_apcu.dll',
+                'apc.enabled=1',
+                'apc.enable_cli=1'
+            )
+            Mock Get-ContentWrapper { return $iniContent }
+            Mock Set-ContentWrapper { return -1 }
+
+            $configHandlers = (Get-ExtensionHandlers).ExtensionConfigHandlers
+            $configHandler = $configHandlers['apcu']
+
+            $result = & $configHandler -iniPath $script:testIniPath -fileName 'php_apcu.dll' -extVersion '5.1'
+
+            $configHandler | Should -Not -BeNullOrEmpty
+            $result | Should -Be -1
+            Should -Invoke Set-ContentWrapper -Times 1
+        }
+
+        It "Handles exception gracefully" {
+            Mock Get-ContentWrapper { throw 'Error' }
+            Mock Add-LogEntry { return 0 }
+
+            $configHandlers = (Get-ExtensionHandlers).ExtensionConfigHandlers
+            $configHandler = $configHandlers['apcu']
+
+            $result = & $configHandler -iniPath $script:testIniPath -fileName 'php_apcu.dll' -extVersion '5.1'
+
+            $configHandler | Should -Not -BeNullOrEmpty
+            $result | Should -Be -1
+            Should -Invoke Add-LogEntry -Times 1
         }
     }
 }

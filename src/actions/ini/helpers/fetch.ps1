@@ -273,6 +273,63 @@ function Get-ExtensionHandlers {
                     return -1
                 }
             }
+            'apcu' = {
+                param ($iniPath, $fileName, $extVersion)
+
+                try {
+                    $null = Backup-IniFile -iniPath $iniPath
+
+                    # Remove existing apcu config
+                    $apcuPatterns = @(
+                        '^\s*;?\s*\[apcu\]',
+                        '^\s*;?\s*extension\s*=\s*.*apcu',
+                        '^\s*;?\s*apc\.enabled\s*=',
+                        '^\s*;?\s*apc\.enable_cli\s*='
+                    )
+
+                    $lines = Get-ContentWrapper -path $iniPath
+                    $newLines = @()
+                    foreach ($line in $lines) {
+                        $isApcuLine = $false
+                        foreach ($pattern in $apcuPatterns) {
+                            if ($line -match $pattern) {
+                                $isApcuLine = $true
+                                break
+                            }
+                        }
+                        if (-not $isApcuLine) {
+                            $newLines += $line
+                        }
+                    }
+
+                    $code = Set-ContentWrapper -path $iniPath -value $newLines
+                    if ($code -ne 0) {
+                        Show-Error -message "`nFailed to write to '$iniPath'"
+                        return -1
+                    }
+
+                    # Add new apcu config
+                    $apcuConfig = @(
+                        '[apcu]',
+                        ";extension=$fileName",
+                        'apc.enabled=1',
+                        'apc.enable_cli=1'
+                    )
+                    $apcuConfig = "`n$($apcuConfig -join "`n")"
+
+                    $code = Add-ContentWrapper -path $iniPath -value $apcuConfig
+                    if ($code -ne 0) {
+                        Show-Error -message "`nFailed to add 'APCu' to ini file!"
+                        return -1
+                    }
+
+                    Show-Success -message "`n'APCu' added to ini file successfully."
+                    return 0
+                } catch {
+                    $null = Add-LogEntry -data @{ header = 'APCu Config Handler - Failed to apply configuration'; exception = $_ }
+                    return -1
+                }
+            }
             'default' = {
                 param ($iniPath, $fileName, $extVersion)
 

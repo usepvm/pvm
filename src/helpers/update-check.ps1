@@ -3,7 +3,7 @@ function Get-LastUpdateCheckTimestamp {
     try {
         $timestampFile = $Global:PVMConfig.paths.files.lastUpdateCheck
         if (Test-FileExists -path $timestampFile) {
-            return [DateTime](Get-ContentWrapper -path $timestampFile)
+            return [DateTime]::Parse((Get-ContentWrapper -path $timestampFile))
         }
     } catch {
         $null = Add-LogEntry -data @{ header = "$($MyInvocation.MyCommand.Name) - Failed to get last update check timestamp"; exception = $_ }

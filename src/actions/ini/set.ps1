@@ -72,7 +72,7 @@ function Set-IniSetting {
                 $inputValue = Read-HostLabelled -prompt "Enter new value for '$($selected.name)'" -label 'Input'
             }
 
-            $newLine = if ($enable) { "$($selected.name) = $inputValue" } else { ";$($selected.name) = $inputValue" }
+            $newLine = if ($enable) { "$($selected.name)=$inputValue" } else { ";$($selected.name)=$inputValue" }
 
             $null = Backup-IniFile -iniPath $iniPath
 

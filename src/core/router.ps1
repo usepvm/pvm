@@ -64,23 +64,27 @@ function Get-ListAction {
         command     = 'pvm list [options]';
         description = "List installed PHP versions, or use 'available' to show versions that can be installed.";
         usage       = [ordered]@{
-            USAGE       = 'pvm list [available] [--search=<term>] [--update] [x86|x64] [ts|nts] (alias: ls for list)'
+            USAGE       = 'pvm list [available] [--search=<term>] [--source=<releases|archives>] [--update] [x86|x64] [ts|nts] (alias: ls for list)'
             DESCRIPTION = @(
                 'Shows installed PHP versions.'
                 "With the 'available' argument, shows PHP versions available for installation. The available-version list is cached for $($Global:PVMConfig.env.CACHE_MAX_HOURS) hours."
+                "With 'available', '--source=releases' or '--source=archives' shows only versions from that source."
                 'With the --update flag, updates the installed PHP versions cache.'
             )
             OPTIONS     = @(
                 '--update ........................... Update the installed PHP versions cache'
+                '--source=<releases|archives> ....... Show only releases or archives (requires available)'
             )
             EXAMPLES    = @(
-                'pvm list ........................... Show installed versions'
-                'pvm list x64 ts .................... Show installed versions matching x64 TS'
-                'pvm list available ................. Show versions available for installation instead of installed versions'
-                'pvm list available x64 ts .......... Show versions available matching x64 TS'
-                'pvm list --search=8.2 .............. Show installed versions with 8.2 in the name'
-                'pvm list available --search=8.2 .... Show available versions with 8.2 in the name'
-                'pvm list --update .................. Update the installed PHP versions cache'
+                'pvm list ............................... Show installed versions'
+                'pvm list x64 ts ........................ Show installed versions matching x64 TS'
+                'pvm list available ..................... Show versions available for installation instead of installed versions'
+                'pvm list available x64 ts .............. Show versions available matching x64 TS'
+                'pvm list available --source=releases ... Show only release versions available for installation'
+                'pvm list available --source=archives ... Show only archived versions available for installation'
+                'pvm list --search=8.2 .................. Show installed versions with 8.2 in the name'
+                'pvm list available --search=8.2 ........ Show available versions with 8.2 in the name'
+                'pvm list --update ...................... Update the installed PHP versions cache'
             )
         };
         action      = {

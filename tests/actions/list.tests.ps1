@@ -425,6 +425,66 @@ Describe "Get-AvailablePHPVersions" {
         }
     }
 
+    It "Should show only releases when source is releases" {
+        Mock Get-PHPListToInstall { return @{
+            'Archives' = @(@{
+                link = 'php-7.1.0-Win32-x64.zip'
+                buildType = 'TS'; arch = 'x64'; version = '7.1.0'
+            })
+            'Releases' = @(@{
+                link = 'php-7.2.0-Win32-x64.zip'
+                buildType = 'TS'; arch = 'x64'; version = '7.2.0'
+            })
+        }}
+
+        $code = Get-AvailablePHPVersions -source 'releases'
+
+        $code | Should -Be 0
+        Should -Invoke Show-Message -ParameterFilter { $message -like '*Releases (*' }
+        Should -Not -Invoke Show-Message -ParameterFilter { $message -like '*Archives (*' }
+        Should -Invoke Show-Message -ParameterFilter { $message -like '*7.2.0*' }
+        Should -Not -Invoke Show-Message -ParameterFilter { $message -like '*7.1.0*' }
+    }
+
+    It "Should show only archives when source is archives" {
+        Mock Get-PHPListToInstall { return @{
+            'Archives' = @(@{
+                link = 'php-7.1.0-Win32-x64.zip'
+                buildType = 'TS'; arch = 'x64'; version = '7.1.0'
+            })
+            'Releases' = @(@{
+                link = 'php-7.2.0-Win32-x64.zip'
+                buildType = 'TS'; arch = 'x64'; version = '7.2.0'
+            })
+        }}
+
+        $code = Get-AvailablePHPVersions -source 'archives'
+
+        $code | Should -Be 0
+        Should -Invoke Show-Message -ParameterFilter { $message -like '*Archives (*' }
+        Should -Not -Invoke Show-Message -ParameterFilter { $message -like '*Releases (*' }
+        Should -Invoke Show-Message -ParameterFilter { $message -like '*7.1.0*' }
+        Should -Not -Invoke Show-Message -ParameterFilter { $message -like '*7.2.0*' }
+    }
+
+    It "Should mention source in error when no versions match" {
+        Mock Get-PHPListToInstall { return @{
+            'Archives' = @(@{
+                link = 'php-7.1.0-Win32-x64.zip'
+                buildType = 'TS'; arch = 'x64'; version = '7.1.0'
+            })
+            'Releases' = @(@{
+                link = 'php-7.2.0-Win32-x64.zip'
+                buildType = 'TS'; arch = 'x64'; version = '7.2.0'
+            })
+        }}
+
+        $code = Get-AvailablePHPVersions -source 'releases' -term '9.9'
+
+        $code | Should -Be -1
+        Should -Invoke Show-LabelledError -ParameterFilter { $message -like "*in 'releases' matching '9.9'*" }
+    }
+
     It "Should handle exceptions gracefully" {
         Mock Get-PHPListToInstall { throw 'Error' }
         Mock Add-LogEntry { return 0 }

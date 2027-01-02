@@ -147,6 +147,10 @@ pvm list available # pvm ls available
 pvm list available [x86|x64] [ts|nts]
 # Example: pvm list available x86 nts
 
+# List only release or archive versions available for installation (requires 'available')
+pvm list available --source=<releases|archives>
+# Example: pvm list available --source=releases
+
 # List available versions with 8.2 in the name
 pvm list available --search=<version>
 # Example: pvm list available --search=8.2

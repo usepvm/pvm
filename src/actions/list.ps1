@@ -70,7 +70,7 @@ function Get-PHPListToInstall {
 }
 
 function Get-AvailablePHPVersions {
-    param ($term = $null, $arch = $null, $buildType = $null)
+    param ($term = $null, $arch = $null, $buildType = $null, $source = $null)
 
     try {
         Show-Message -message "`nLoading available PHP versions..."
@@ -87,6 +87,13 @@ function Get-AvailablePHPVersions {
             return -1
         }
 
+        if ($source) {
+            $groupKey = if ($source -eq 'releases') { 'Releases' } else { 'Archives' }
+            $filteredGrouped = @{}
+            $filteredGrouped[$groupKey] = $fetchedVersionsGrouped.$groupKey
+            $fetchedVersionsGrouped = [pscustomobject]$filteredGrouped
+        }
+
         $fetchedVersionsGroupedPartialList = @{}
         $fetchedVersionsGrouped.PSObject.Properties | ForEach-Object -Process {
             $searchResult = $_.Value | Where-Object -FilterScript {
@@ -101,7 +108,8 @@ function Get-AvailablePHPVersions {
         }
 
         if ($fetchedVersionsGroupedPartialList.Count -eq 0) {
-            Show-LabelledError -message "No PHP versions found matching '$term'"
+            $sourceText = if ($source) { " in '$source'" } else { '' }
+            Show-LabelledError -message "No PHP versions found$sourceText matching '$term'"
             return -1
         }
 
@@ -188,10 +196,10 @@ function Show-InstalledPHPVersions {
 }
 
 function Get-PHPVersionsList {
-    param ($available = $false, $term = $null, $arch = $null, $buildType = $null)
+    param ($available = $false, $term = $null, $arch = $null, $buildType = $null, $source = $null)
 
     if ($available) {
-        $result = Get-AvailablePHPVersions -term $term -arch $arch -buildType $buildType
+        $result = Get-AvailablePHPVersions -term $term -arch $arch -buildType $buildType -source $source
     } else {
         $result = Show-InstalledPHPVersions -term $term -arch $arch -buildType $buildType
     }

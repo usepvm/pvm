@@ -105,6 +105,22 @@ function Resolve-Arch {
     return $arch
 }
 
+function Resolve-Source {
+    param ($arguments)
+
+    $values = @(
+        @($arguments) |
+            Where-Object -FilterScript { $_ -match '^--source=(.+)$' } |
+            ForEach-Object -Process { ($_ -replace '^--source=', '').Trim().ToLowerInvariant() } |
+            Select-Object -Unique
+    )
+
+    return [pscustomobject]@{
+        value     = if ($values.Count -eq 1) { $values[0] } else { $null }
+        conflicts = if ($values.Count -gt 1) { $values } else { @() }
+    }
+}
+
 function Resolve-VersionsFromArguments {
     param ($arguments)
 

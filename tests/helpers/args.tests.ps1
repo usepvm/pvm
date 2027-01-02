@@ -415,3 +415,46 @@ Describe "Resolve-VersionsFromArguments" {
         }
     }
 }
+
+Describe "Resolve-Source" {
+    It "Returns releases when --source=releases is provided" {
+        $result = Resolve-Source -arguments @('available', '--source=releases')
+        $result.value | Should -Be 'releases'
+        $result.conflicts | Should -BeNullOrEmpty
+    }
+
+    It "Returns archives when --source=archives is provided" {
+        $result = Resolve-Source -arguments @('available', '--source=archives')
+        $result.value | Should -Be 'archives'
+        $result.conflicts | Should -BeNullOrEmpty
+    }
+
+    It "Returns lowercase value for mixed case input" {
+        $result = Resolve-Source -arguments @('--source=Releases')
+        $result.value | Should -Be 'releases'
+    }
+
+    It "Returns null value when no source option is provided" {
+        $result = Resolve-Source -arguments @('available', 'x64')
+        $result.value | Should -BeNullOrEmpty
+        $result.conflicts | Should -BeNullOrEmpty
+    }
+
+    It "Returns conflicts when multiple different sources are provided" {
+        $result = Resolve-Source -arguments @('--source=releases', '--source=archives')
+        $result.value | Should -BeNullOrEmpty
+        $result.conflicts | Should -Be @('releases', 'archives')
+    }
+
+    It "Ignores repeated identical source options" {
+        $result = Resolve-Source -arguments @('--source=releases', '--source=Releases')
+        $result.value | Should -Be 'releases'
+        $result.conflicts | Should -BeNullOrEmpty
+    }
+
+    It "Returns null when arguments is null" {
+        $result = Resolve-Source -arguments $null
+        $result.value | Should -BeNullOrEmpty
+        $result.conflicts | Should -BeNullOrEmpty
+    }
+}

@@ -259,6 +259,46 @@ Describe "Invoke-List" {
         $result | Should -Be -1
         Should -Invoke Show-LabelledWarning -ParameterFilter { $message -like '*Conflicting build type options*' }
     }
+
+    It "Should reject conflicting source options" {
+        $result = Invoke-List -arguments @('available', '--source=releases', '--source=archives')
+
+        $result | Should -Be -1
+        Should -Invoke Show-LabelledWarning -ParameterFilter { $message -like '*Conflicting source options*' }
+    }
+
+    It "Should reject invalid source option" {
+        $result = Invoke-List -arguments @('available', '--source=nightly')
+
+        $result | Should -Be -1
+        Should -Invoke Show-LabelledWarning -ParameterFilter { $message -like "*Invalid source 'nightly'*" }
+        Should -Invoke Get-AvailablePHPVersions -Times 0
+    }
+
+    It "Should reject positional source option" {
+        $result = Invoke-List -arguments @('available', 'releases')
+
+        $result | Should -Be -1
+        Should -Invoke Show-LabelledWarning -ParameterFilter { $message -like "*Use '--source=releases'*" }
+        Should -Invoke Get-AvailablePHPVersions -Times 0
+    }
+
+    It "Should reject source option without 'available'" {
+        $result = Invoke-List -arguments @('--source=releases')
+
+        $result | Should -Be -1
+        Should -Invoke Show-LabelledWarning -ParameterFilter { $message -like "*'--source=releases' can only be used together with 'available'*" }
+        Should -Invoke Show-InstalledPHPVersions -Times 0
+        Should -Invoke Get-AvailablePHPVersions -Times 0
+    }
+
+    It "Should pass source to Get-AvailablePHPVersions when 'available' is provided" {
+        $result = Invoke-List -arguments @('available', '--source=archives')
+
+        $result | Should -Be 0
+        Should -Invoke Get-AvailablePHPVersions -Times 1 -ParameterFilter { $source -eq 'archives' }
+        Should -Invoke Show-InstalledPHPVersions -Times 0
+    }
 }
 
 Describe "Invoke-Install" {

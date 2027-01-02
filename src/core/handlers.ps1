@@ -120,8 +120,33 @@ function Invoke-List {
     $arch = Resolve-Arch -arguments $arguments
     $buildType = Resolve-BuildType -arguments $arguments
 
+    $sourceSelection = Resolve-Source -arguments $arguments
+    if ($sourceSelection.conflicts.Count -gt 0) {
+        Show-LabelledWarning -message "Conflicting source options: $($sourceSelection.conflicts -join ', '). Specify only one."
+        return -1
+    }
+
+    $source = $sourceSelection.value
+    if ($source -and $source -notin @('releases', 'archives')) {
+        Show-LabelledWarning -message "Invalid source '$source'. Use '--source=releases' or '--source=archives'."
+        return -1
+    }
+
+    $straySource = $arguments | Where-Object -FilterScript { $_ -in @('releases', 'archives') } | Select-Object -First 1
+    if ($straySource) {
+        Show-LabelledWarning -message "Use '--source=$straySource' to filter available versions."
+        return -1
+    }
+
+    $available = $arguments -contains 'available'
+
+    if ($source -and -not $available) {
+        Show-LabelledWarning -message "'--source=$source' can only be used together with 'available'."
+        return -1
+    }
+
     $term = ($arguments | Where-Object -FilterScript { $_ -match '^--search=(.+)$' }) -replace '^--search=', ''
-    $result = Get-PHPVersionsList -available ($arguments -contains 'available') -term $term -arch $arch -buildType $buildType
+    $result = Get-PHPVersionsList -available $available -term $term -arch $arch -buildType $buildType -source $source
 
     return $result
 }
